@@ -1,0 +1,42 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Gerar o APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Preparar o arquivo
+        run: cp app/build/outputs/apk/debug/app-debug.apk MinhaRotina.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MinhaRotina-apk
+          path: MinhaRotina.apk
+
+      - name: Publicar a versão nova
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Versão 1.${{ github.run_number }}
+          files: MinhaRotina.apk
