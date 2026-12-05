@@ -1,0 +1,133 @@
+package com.minharotina.app;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/** Ponte entre a página (JavaScript) e o Android: widget, notificações e atualizações. */
+public class Bridge {
+
+    private final Context ctx;
+    private final WebView web;
+
+    Bridge(Context context, WebView webView) {
+        ctx = context.getApplicationContext();
+        web = webView;
+    }
+
+    /** Recebe {"top":[{"t":"...","p":0}],"total":5} e atualiza o widget. */
+    @JavascriptInterface
+    public void syncTasks(String json) {
+        Prefs.get(ctx).edit().putString("tasks", json).apply();
+        TasksWidget.updateAll(ctx);
+    }
+
+    /** Recebe a lista completa de lembretes futuros e agenda todos. */
+    @JavascriptInterface
+    public void scheduleReminders(String json) {
+        Reminders.schedule(ctx, json);
+    }
+
+    /** Mostra uma notificação imediata (ex.: 90 dias de hábito). */
+    @JavascriptInterface
+    public void notifyNow(String title, String text) {
+        Reminders.show(ctx, 9999, title, text, "tarefas");
+    }
+
+    @JavascriptInterface
+    public int versionCode() {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    @JavascriptInterface
+    public String versionName() {
+        try {
+            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Pergunta ao GitHub se existe versão mais nova. Se existir, avisa a página. */
+    @JavascriptInterface
+    public void checkUpdate() {
+        final String repo = ctx.getString(R.string.update_repo);
+        if (repo.isEmpty()) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                URL u = new URL("https://api.github.com/repos/" + repo + "/releases/latest");
+                HttpURLConnection con = (HttpURLConnection) u.openConnection();
+                con.setRequestProperty("Accept", "application/vnd.github+json");
+                con.setConnectTimeout(8000);
+                con.setReadTimeout(8000);
+                if (con.getResponseCode() != 200) {
+                    return;
+                }
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        sb.append(line);
+                    }
+                }
+                JSONObject o = new JSONObject(sb.toString());
+                String tag = o.optString("tag_name", "").replaceAll("[^0-9]", "");
+                if (tag.isEmpty() || tag.length() > 9) {
+                    return;
+                }
+                int latest = Integer.parseInt(tag);
+                if (latest <= versionCode()) {
+                    return;
+                }
+                String url = o.optString("html_url", "");
+                JSONArray assets = o.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.optJSONObject(i);
+                        if (a != null && a.optString("name").endsWith(".apk")) {
+                            url = a.optString("browser_download_url", url);
+                            break;
+                        }
+                    }
+                }
+                final String js = "window.onUpdate&&window.onUpdate(" + latest + "," + JSONObject.quote(url) + ")";
+                web.post(() -> web.evaluateJavascript(js, null));
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** Abre um link https no navegador (usado para baixar a versão nova). */
+    @JavascriptInterface
+    public void openUrl(String url) {
+        if (url == null || !url.startsWith("https://")) {
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+}
