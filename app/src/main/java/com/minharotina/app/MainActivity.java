@@ -62,6 +62,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.evaluateJavascript("window.onNativeResume&&window.onNativeResume()", null);
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         TasksWidget.updateAll(this);

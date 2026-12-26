@@ -4,5 +4,6 @@
     <string name="widget_name">Minhas tarefas</string>
     <string name="widget_title">Minhas tarefas</string>
     <string name="widget_desc">Suas tarefas mais importantes, em ordem</string>
+    <string name="widget_med">Tomei o remédio hoje?</string>
     <string name="widget_empty">Nada pendente por agora.</string>
 </resources>

@@ -31,7 +31,16 @@ public class Bridge {
     /** Recebe {"top":[{"t":"...","p":0}],"total":5} e atualiza o widget. */
     @JavascriptInterface
     public void syncTasks(String json) {
-        Prefs.get(ctx).edit().putString("tasks", json).apply();
+        android.content.SharedPreferences.Editor e = Prefs.get(ctx).edit().putString("tasks", json);
+        try {
+            JSONObject med = new JSONObject(json).optJSONObject("med");
+            String today = java.time.LocalDate.now().toString();
+            if (med != null && today.equals(med.optString("date"))) {
+                e.putString("medDate", med.optBoolean("done") ? today : "");
+            }
+        } catch (Exception ignored) {
+        }
+        e.apply();
         TasksWidget.updateAll(ctx);
     }
 
@@ -39,6 +48,15 @@ public class Bridge {
     @JavascriptInterface
     public void scheduleReminders(String json) {
         Reminders.schedule(ctx, json);
+    }
+
+    /** Devolve (e apaga) o que foi marcado pelo widget, como "aaaa-mm-dd|1". */
+    @JavascriptInterface
+    public String takeMedChange() {
+        android.content.SharedPreferences p = Prefs.get(ctx);
+        String v = p.getString("medPending", "");
+        p.edit().remove("medPending").apply();
+        return v;
     }
 
     /** Mostra uma notificação imediata (ex.: 90 dias de hábito). */

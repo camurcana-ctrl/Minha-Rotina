@@ -3,4 +3,5 @@
     <color name="bg">#FFFFFF</color>
     <color name="ink">#2A0F22</color>
     <color name="soft">#7A5A6D</color>
+    <color name="pin_bg">#FBEAF3</color>
 </resources>
