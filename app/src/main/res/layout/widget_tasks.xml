@@ -88,6 +88,17 @@
             android:maxLines="1"
             android:textColor="@color/ink"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/chk0"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/med_off"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -119,6 +130,17 @@
             android:maxLines="1"
             android:textColor="@color/ink"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/chk1"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/med_off"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -150,6 +172,17 @@
             android:maxLines="1"
             android:textColor="@color/ink"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/chk2"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/med_off"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -181,6 +214,17 @@
             android:maxLines="1"
             android:textColor="@color/ink"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/chk3"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/med_off"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView

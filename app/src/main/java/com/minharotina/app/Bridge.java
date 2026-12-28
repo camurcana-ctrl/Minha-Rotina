@@ -59,6 +59,30 @@ public class Bridge {
         return v;
     }
 
+    /** Devolve (e apaga) as tarefas riscadas no widget, como lista JSON de ids. */
+    @JavascriptInterface
+    public String takeDoneChanges() {
+        android.content.SharedPreferences p = Prefs.get(ctx);
+        String v = p.getString("donePending", "[]");
+        p.edit().remove("donePending").apply();
+        return v;
+    }
+
+    /** Pinta a barra de status do celular com a cor do tema escolhido. */
+    @JavascriptInterface
+    public void setBarColor(String hex) {
+        try {
+            final int color = android.graphics.Color.parseColor(hex);
+            web.post(() -> {
+                android.content.Context x = web.getContext();
+                if (x instanceof android.app.Activity) {
+                    ((android.app.Activity) x).getWindow().setStatusBarColor(color);
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Mostra uma notificação imediata (ex.: 90 dias de hábito). */
     @JavascriptInterface
     public void notifyNow(String title, String text) {

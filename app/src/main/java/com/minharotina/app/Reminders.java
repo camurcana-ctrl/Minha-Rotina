@@ -19,7 +19,8 @@ import org.json.JSONObject;
 /** Agenda e mostra os lembretes (entregas e "Como foi hoje?"). */
 final class Reminders {
 
-    static final String CHANNEL = "lembretes";
+    // O Android não deixa trocar o som de um canal já criado: por isso o canal novo tem outro nome.
+    static final String CHANNEL = "lembretes_marimba";
     private static final int MAX = 300;
 
     private Reminders() {
@@ -27,9 +28,22 @@ final class Reminders {
 
     static void ensureChannel(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Lembretes", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Entregas e lembrete diário");
+        if (nm == null) {
+            return;
+        }
+        if (nm.getNotificationChannel("lembretes") != null) {
+            nm.deleteNotificationChannel("lembretes");
+        }
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Lembretes", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Remédio, entregas e lembrete diário");
+            android.net.Uri sound = android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.lembrete_marimba);
+            android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            ch.setSound(sound, attrs);
+            ch.enableVibration(true);
             nm.createNotificationChannel(ch);
         }
     }
