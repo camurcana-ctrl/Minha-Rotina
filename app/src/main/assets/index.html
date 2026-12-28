@@ -561,10 +561,15 @@ function applyPal(){
   r.style.setProperty('--paw',PAWSVG);
   const fl=$('#flag');if(fl){fl.style.gridTemplateRows='repeat('+n+','+(56/n).toFixed(2)+'px)';fl.innerHTML=st.map(c=>'<i style="--c:'+c+'"></i>').join('')+(P.paw?CATSVG:'')}
   FC=[P.v.r1,P.v.r2,P.v.r3,P.v.p1,P.v.p2,P.v.p3];
-  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=P.v.r1;
-  if(window.Android&&Android.setBarColor){try{Android.setBarColor(P.v.r1)}catch(e){}}
+  
 }
-function applyLook(){applyPal();const r=document.documentElement,t=S.theme||'auto';if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;r.style.zoom={s:.84,m:.92,l:1}[S.size||'m']}
+function syncBar(){
+  const m=getComputedStyle(document.body).backgroundColor.match(/\d+/g);if(!m)return;
+  const hex='#'+m.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join(''),light=lum(hex)>.4;
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=hex;
+  if(window.Android&&Android.setBarColor){try{Android.setBarColor(hex,light)}catch(e){}}
+}
+function applyLook(){applyPal();setTimeout(syncBar,0);const r=document.documentElement,t=S.theme||'auto';if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;r.style.zoom={s:.84,m:.92,l:1}[S.size||'m']}
 if(!S.meds)Object.assign(S,S.sample?sampleHealth():{meds:[],medLog:{},medHist:[],cycle:{}});
 applyLook();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncNative()};
@@ -708,7 +713,7 @@ const XYC={
   d:{u:'w',sel:['l2'],idx:null,groups:[{l:'Atividade',ser:[{k:'l0',n:'Pouca atividade',c:'p1',u:'dias'},{k:'l1',n:'Atividade média',c:'lv1',u:'dias'},{k:'l2',n:'Muita atividade',c:'var(--rose)',u:'dias'}]},{l:'Sentimentos',ser:FE.map((f,i)=>({k:'f'+i,n:f,c:'fc'+(i%6),u:'dias'}))}]}
 };
 const xc=c=>c==='var(--rose)'?c:c.startsWith('fc')?FC[+c.slice(2)]:pal().v[c];
-const xt=c=>{const h=c==='var(--rose)'?null:xc(c);return h?tcol(h):'#fff'};
+const xt=c=>c==='var(--rose)'?'var(--bg)':tcol(xc(c));
 function xyBuckets(u){
   const t=today(),out=[];
   if(u==='d'){for(let i=13;i>=0;i--){const k=addD(t,-i);out.push({a:k,b:k,lab:fmtS(k),long:parse(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})})}}
@@ -892,7 +897,7 @@ function setPop(){
   '<p class="ol" style="margin:6px 0 0">Tamanho do texto</p><div class="seg3" data-set="size">'+[['s','Pequeno',13],['m','Médio',15],['l','Grande',17]].map(([v,l,f])=>'<button type="button" data-v="'+v+'" style="font-size:'+f+'px" aria-pressed="'+(sz===v)+'">'+l+'</button>').join('')+'</div>'+
   '<button class="go" id="popOk">Pronto</button></div></div>';
   $('#popOk').onclick=()=>{$('#layer').innerHTML=''};
-  $('#layer .ov').onclick=e=>{if(e.target.classList.contains('ov')){$('#layer').innerHTML='';return}const b=e.target.closest('.seg3 button,.pals button');if(!b)return;S[b.parentNode.dataset.set]=b.dataset.v;save();applyLook();render();setPop()};
+  $('#layer .ov').onclick=e=>{if(e.target.classList.contains('ov')){$('#layer').innerHTML='';return}const b=e.target.closest('.seg3 button,.pals button');if(!b)return;const set=b.parentNode.dataset.set;S[set]=b.dataset.v;save();applyLook();render();setPop();if(set==='pal'&&window.Android&&Android.setAppIcon){let ch=false;try{ch=Android.setAppIcon(S.pal)}catch(err){}if(ch)toast('O ícone do app vai mudar em alguns segundos.')}};
 }
 
 function render(){header();renderEnt();renderTasks();renderDay();renderCharts();renderHealth()}
@@ -1061,6 +1066,7 @@ $('#pinTg').addEventListener('change',e=>{S.pinMed=e.target.checked;save();rende
 applyNativeMed();
 applyNativeDone();
 $('#setBtn').onclick=setPop;
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBar,0))}catch(e){}
 {const ov=$('#addOv'),close=()=>{ov.hidden=true};$('#addOpen').onclick=()=>{ov.hidden=false;setTimeout(()=>$('#newTask').focus(),60)};$('#addX').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 addEventListener('hashchange',view);
 render();view();syncNative();

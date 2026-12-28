@@ -68,19 +68,64 @@ public class Bridge {
         return v;
     }
 
-    /** Pinta a barra de status do celular com a cor do tema escolhido. */
+    /** Pinta a barra de status com o fundo do app; light = ícones escuros (fundo claro). */
     @JavascriptInterface
-    public void setBarColor(String hex) {
+    public void setBarColor(String hex, boolean light) {
         try {
             final int color = android.graphics.Color.parseColor(hex);
             web.post(() -> {
                 android.content.Context x = web.getContext();
-                if (x instanceof android.app.Activity) {
-                    ((android.app.Activity) x).getWindow().setStatusBarColor(color);
+                if (!(x instanceof android.app.Activity)) {
+                    return;
+                }
+                android.view.Window w = ((android.app.Activity) x).getWindow();
+                w.setStatusBarColor(color);
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.view.WindowInsetsController c = w.getInsetsController();
+                    if (c != null) {
+                        int flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                        c.setSystemBarsAppearance(light ? flag : 0, flag);
+                    }
+                } else {
+                    android.view.View d = w.getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    d.setSystemUiVisibility(light ? (f | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
+                            : (f & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
                 }
             });
         } catch (Exception ignored) {
         }
+    }
+
+    /** Troca o ícone do app no celular para o do tema escolhido (les, trans, bi, cat). */
+    @JavascriptInterface
+    public boolean setAppIcon(String key) {
+        String[] keys = {"les", "trans", "bi", "cat"};
+        String[] names = {"IconLes", "IconTrans", "IconBi", "IconCat"};
+        int target = -1;
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i].equals(key)) {
+                target = i;
+            }
+        }
+        android.content.SharedPreferences p = Prefs.get(ctx);
+        if (target < 0 || key.equals(p.getString("icon", "les"))) {
+            return false;
+        }
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+        String pkg = ctx.getPackageName();
+        pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, pkg + "." + names[target]),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP);
+        for (int i = 0; i < names.length; i++) {
+            if (i != target) {
+                pm.setComponentEnabledSetting(new android.content.ComponentName(pkg, pkg + "." + names[i]),
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        }
+        p.edit().putString("icon", key).apply();
+        return true;
     }
 
     /** Mostra uma notificação imediata (ex.: 90 dias de hábito). */
